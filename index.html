@@ -308,6 +308,15 @@ footer a{color:#fff}
 .breakdown{font-size:15px;display:flex;flex-direction:column;gap:2px}
 .breakdown div{display:flex;justify-content:space-between}
 .chast-legal{margin:16px 0 12px;padding:14px 16px;border:1px solid var(--line);border-radius:6px;font-size:14px}.chast-legal p{margin:0 0 6px}.chast-legal ul{margin:6px 0 0;padding-left:18px}.chast-legal li{margin-bottom:4px}.chast-more{font-size:13px;color:var(--muted);margin:-2px 0 4px}.chast-more summary{cursor:pointer;text-decoration:underline}.chast-more .chast-legal,.chast-more strong{display:block;margin:8px 0 4px}.chast-more ul{padding-left:18px;margin:4px 0}.chast-more p{margin:0 0 4px}
+.sim-box{margin-top:4px}
+.sim-box h3{font-size:17px;margin:0 0 10px}
+.sim{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.sim button{flex:0 0 128px;scroll-snap-align:start;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
+.sim .ph2{width:128px;height:160px;border-radius:10px;overflow:hidden;background:#fff}
+.sim .ph2 img{width:100%;height:100%;object-fit:cover;display:block}
+.sim .n{font-size:13px;line-height:1.3;margin:6px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sim .pr{font-size:14px;font-weight:600;margin:0}
+.sim-all{margin-top:8px}
 .pd-terms{font-size:14px;color:var(--muted);margin:0}
 .reviews{padding:64px 0 72px;border-top:1px solid var(--line)}
 .reviews-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:32px}
@@ -537,7 +546,7 @@ const CONTACT = {
 };
 /* ========================================================= */
 
-const META = {"updated": "03.12.2026, 09:56", "src": "/data.json?v=bf62bd39cd"};
+const META = {"updated": "03.12.2026, 13:22", "src": "/data.json?v=2192f097f2"};
 function startApp(DATA){
 const PIC = f => /^https?:/.test(f) ? f : "https://backend.mydrop.com.ua/vendor/products/uploads/" + f;
 const P = DATA.products.map((r,i)=>({
@@ -885,6 +894,7 @@ function catTitle(){
   if(t.length) parts.push(t.join(", "));
   if(F.season!=="all") parts.push(t.length ? SEASON[F.season].toLowerCase() : SEASON_TITLE[F.season]);
   if(F.fav) return "Обране";
+  if(F.q && !parts.length && !F.sale) return "Пошук: «" + F.q + "»";
   if(F.sale) return (Date.now() < new Date("2026-12-01T00:00:00+02:00").getTime()) ? "Black Friday" : "Знижки";
   return parts.length ? parts.join(" · ") : "Новинки";
 }
@@ -925,6 +935,33 @@ $("#more").addEventListener("click", e=>{ if(e.target.id==="moreBtn"){ shown += 
 /* ---------- product dialog ---------- */
 let current = null, chosen = null;
 const pdDialog = $("#pdDialog");
+/* ---------- схожі моделі (блок «Вас також можуть зацікавити») ---------- */
+const STYLE_WORDS = ["жокей","труб","козак","ковбо","ботфорт","панчох","угг","дутик","челсі","лофер","мюл","човник","мері","балетк","кросівк","кеди","сліпон","ботильйон","черевик","чобот","туфл","босоніж","сандал","шльоп"];
+function styleOf(p){ const n = (p.name||"").toLowerCase(); return STYLE_WORDS.find(w=>n.includes(w)) || ""; }
+function similar(p){
+  let w = styleOf(p);
+  const base = q => q.id!==p.id && q.avail;
+  let list = w ? P.filter(q=>base(q) && (q.name||"").toLowerCase().includes(w)) : [];
+  if(list.length < 4){ w = ""; list = P.filter(q=>base(q) && q.type===p.type); }
+  const heel = h => h===null||h===undefined ? null : +h;
+  const score = q => (q.type===p.type?0:8)
+                   + (q.season===p.season?0:3)
+                   + (p.color && q.color===p.color?0:1.2)
+                   + (p.mat && q.mat===p.mat?0:1)
+                   + (heel(p.heel)!==null && heel(q.heel)!==null ? Math.min(Math.abs(heel(q.heel)-heel(p.heel))/3,1.5) : .5)
+                   + Math.abs(q.price-p.price)/(p.price||1)*2
+                   - Math.min(q.sizes.filter(z=>z.ok).length,5)*0.15;
+  list.sort((a,b)=>score(a)-score(b));
+  return {w, list};
+}
+function similarHTML(p){
+  const {w, list} = similar(p);
+  if(!list.length) return "";
+  const head = p.avail ? "Вас також можуть зацікавити" : "Схожі моделі в наявності";
+  return `<div class="sim-box"><h3>${head}</h3><div class="sim">${list.slice(0,10).map(q=>`
+      <button type="button" data-sim="${q.id}" aria-label="${esc(q.name)}, ${fmt(q.price)}"><div class="ph2">${img(q.pics[0], q.name)}</div><p class="n">${esc(q.name)}</p><p class="pr">${fmt(q.price)}</p></button>`).join("")}</div>
+    ${list.length>4?`<button class="linkbtn sim-all" type="button" data-simall="${esc(w)}">Дивитись усі схожі моделі (${list.length}) →</button>`:""}</div>`;
+}
 function openProduct(id){
   current = byId[id]; chosen = null;
   const p = current;
@@ -972,11 +1009,13 @@ function openProduct(id){
             <button class="btn" type="submit" id="askSend">Надіслати</button>
           </form>
         </div>
+        ${similarHTML(p)}
         <p class="pd-terms">Післяплата: передоплата 200 ₴, решта — при отриманні на пошті. Також оплата онлайн за посиланням monobank або Покупка частинами monobank на 3 платежі. Обмін і повернення протягом 14 днів. <a href="#terms" data-close>Детальніше</a></p>
         <p class="desc" id="pdDesc" ${p.desc?"":"hidden"}>${esc(p.desc)}</p>
       </div>
     </div>`;
-  pdDialog.showModal();
+  if(!pdDialog.open) pdDialog.showModal(); else $("#pdBody").scrollTop = 0;
+  try{ pdDialog.scrollTop = 0; }catch(_){}
   ga("view_item", {value:p.price, items:[gaItem(p)]});
   if(!p.desc && !p._dl){
     p._dl = true;
@@ -993,6 +1032,17 @@ pdDialog.addEventListener("close", ()=>{ if(location.pathname.startsWith("/m/"))
 pdDialog.addEventListener("click", e=>{
   if(e.target===pdDialog || e.target.closest("[data-close]")) return pdDialog.close();
   if(e.target.closest("#pdFav")) return toggleFav(current.id);
+  const sm = e.target.closest("[data-sim]");
+  if(sm) return openProduct(sm.dataset.sim);
+  const sa = e.target.closest("[data-simall]");
+  if(sa){
+    const w = sa.dataset.simall, tp = current.type;
+    [F.types,F.colors,F.sizes,F.heels,F.mats].forEach(s=>s.clear()); F.season="all"; F.fav=false; F.sale=false;
+    if(w){ F.q = w; $("#q").value = w; } else { F.q = ""; $("#q").value = ""; F.types.add(tp); }
+    pdDialog.close(); changed();
+    const g = document.getElementById("grid"); if(g) g.scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
   const ak = e.target.closest("[data-ask]");
   if(ak){
     const k = ak.dataset.ask;
