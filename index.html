@@ -430,7 +430,7 @@ footer a{color:#fff}
           <div class="fgroup"><h3>Тип</h3><div class="chips" id="fType"></div></div>
           <div class="fgroup"><h3>Сезон</h3><div class="chips" id="fSeason"></div></div>
           <div class="fgroup"><h3>Розмір</h3><div class="chips" id="fSize"></div></div>
-          <div class="fgroup"><h3>Висота каблука</h3><div class="chips" id="fHeel"></div></div>
+          <div class="fgroup"><h3>Каблук</h3><div class="chips" id="fHeel"></div></div>
           <div class="fgroup"><h3>Колір</h3><div class="swatches" id="fColor"></div></div>
           <div class="fgroup"><h3>Матеріал</h3><div class="chips" id="fMat"></div></div>
           <label class="check"><input type="checkbox" id="fStock" checked> Тільки в наявності</label>
@@ -551,7 +551,7 @@ const CONTACT = {
 };
 /* ========================================================= */
 
-const META = {"updated": "06.12.2026, 17:12", "src": "/data.json?v=15043d8e2d"};
+const META = {"updated": "06.12.2026, 17:13", "src": "/data.json?v=87a964de5c"};
 function startApp(DATA){
 const PIC = f => /^https?:/.test(f) ? f : "https://backend.mydrop.com.ua/vendor/products/uploads/" + f;
 const P = DATA.products.map((r,i)=>({
@@ -569,6 +569,20 @@ const SEASON = {d:"Демісезон",w:"Зима",s:"Літо"};
 const COLORS = {"чорний":"#1D1A19","білий":"#FFFFFF","молочний":"#F3EDE2","бежевий":"#D8C2A4","пісок":"#C7A883","сірий":"#9A9793","шоколад":"#4A2C21","мокко":"#7B5B47","коричневий":"#8A5A3B","бордовий":"#6B1F2E","червоний":"#B3261E","рожевий":"#E8B4BC","зелений":"#5F7153","синій":"#3C5A8A","жовтий":"#E3C04F","золотий":"#C9A445","срібний":"#C4C6C8"};
 const MATGROUP = {"натуральна шкіра":"Шкіра","шкіра":"Шкіра","натуральна замша":"Замша","замша":"Замша","еко-шкіра":"Еко-шкіра","еко-замша":"Еко-замша","лак":"Лак","текстиль":"Текстиль"};
 const HEELS = [["low","До 3 см",0,3],["mid","3–6 см",3.01,6],["high","6–9 см",6.01,9],["top","Від 9 см",9.01,99]];
+/* «Без підборів» / «На підборах»: за висотою каблука, а якщо її немає — за назвою й типом.
+   Моделі, про які нічого не відомо, у жоден із двох фільтрів не потрапляють (щоб не помилитися). */
+const HEEL_KIND = [["flat","Без підборів"],["heel","На підборах"]];
+const FLAT_TYPES = new Set(["Уггі та дутики","Кросівки та кеди","Лофери та балетки"]);
+function heelKind(p){
+  const n = (p.name||"").toLowerCase();
+  if(/без каблук|без підбор|пласк|плоск/.test(n)) return "flat";
+  if(/шпильк|каблук|каблуч|підбор|танкетк/.test(n)) return "heel";
+  const h = p.heel===null||p.heel===undefined||p.heel==="" ? null : +p.heel;
+  if(h!==null) return h<=2.5 ? "flat" : "heel";
+  if(FLAT_TYPES.has(p.type)) return "flat";
+  if(/жокей|челсі|берці|слайдер|шльопан|сліпон|мокасин|еспадр/.test(n)) return "flat";
+  return "";
+}
 const PAGE = 48;
 
 const fmt = n => Number(n).toLocaleString("uk-UA").replace(/\u00a0/g," ") + " ₴";
@@ -665,7 +679,7 @@ function renderFilters(){
   $("#fType").innerHTML = TYPES.map(t=>chip(`${esc(t)}<small>${base.filter(p=>p.type===t).length}</small>`,F.types.has(t),`data-ft="${esc(t)}"`)).join("");
   $("#fSeason").innerHTML = [["all","Усі"],["d","Демісезон"],["w","Зима"],["s","Літо"]].map(([k,l])=>chip(l,F.season===k,`data-fs="${k}"`)).join("");
   $("#fSize").innerHTML = SIZE_LIST.map(s=>chip(s,F.sizes.has(s),`data-fz="${s}"`,"chip sizechip")).join("");
-  $("#fHeel").innerHTML = HEELS.map(([k,l])=>chip(l,F.heels.has(k),`data-fh="${k}"`)).join("");
+  $("#fHeel").innerHTML = HEEL_KIND.concat(HEELS).map(([k,l])=>chip(l,F.heels.has(k),`data-fh="${k}"`)).join("");
   $("#fColor").innerHTML = COLOR_LIST.map(n=>`<button class="swatch" style="background:${COLORS[n]}" aria-pressed="${F.colors.has(n)}" data-fc="${n}" aria-label="${n}" title="${n}"></button>`).join("");
   $("#fMat").innerHTML = MAT_LIST.map(m=>chip(m,F.mats.has(m),`data-fm="${m}"`)).join("");
   $("#fStock").checked = F.stock;
@@ -871,7 +885,9 @@ $("#copyLink").addEventListener("click", e=>copyLink(location.origin + filterPat
 
 /* ---------- grid ---------- */
 function filtered(){
-  const heelOk = h => [...F.heels].some(k=>{ const r=HEELS.find(x=>x[0]===k); return h!==null && h!==undefined && h>=r[2] && h<=r[3]; });
+  const heelOk = p => [...F.heels].some(k=>{
+    if(k==="flat" || k==="heel") return heelKind(p)===k;
+    const r=HEELS.find(x=>x[0]===k); const h=p.heel; return !!r && h!==null && h!==undefined && h!=="" && h>=r[2] && h<=r[3]; });
   let list = P.filter(p=>{
     if(F.fav) return FAV.has(p.id);
     if(F.sale && !p.old) return false;
@@ -880,7 +896,7 @@ function filtered(){
     if(F.season!=="all" && p.season!==F.season) return false;
     if(F.colors.size && !F.colors.has(p.color)) return false;
     if(F.mats.size && !F.mats.has(MATGROUP[p.mat])) return false;
-    if(F.heels.size && !heelOk(p.heel)) return false;
+    if(F.heels.size && !heelOk(p)) return false;
     if(F.sizes.size && !p.sizes.some(z=>F.sizes.has(z.s) && (z.ok || !F.stock))) return false;
     if(F.q && !(p.name.toLowerCase().includes(F.q) || String(p.art).toLowerCase().includes(F.q) || p.color.includes(F.q))) return false;
     return true;
@@ -898,6 +914,9 @@ function catTitle(){
   const parts = [];
   if(t.length) parts.push(t.join(", "));
   if(F.season!=="all") parts.push(t.length ? SEASON[F.season].toLowerCase() : SEASON_TITLE[F.season]);
+  if(F.heels.size===1 && (F.heels.has("flat")||F.heels.has("heel"))){
+    const w = F.heels.has("flat") ? "без підборів" : "на підборах";
+    parts.length ? parts.push(w) : parts.push(w[0].toUpperCase()+w.slice(1)); }
   if(F.fav) return "Обране";
   if(F.q && !parts.length && !F.sale) return "Пошук: «" + F.q + "»";
   if(F.sale) return (Date.now() < new Date("2026-12-01T00:00:00+02:00").getTime()) ? "Black Friday" : "Знижки";
