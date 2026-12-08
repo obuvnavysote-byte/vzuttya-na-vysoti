@@ -1,5 +1,5 @@
 {
- "updated": "08.12.2026, 07:55",
+ "updated": "08.12.2026, 21:04",
  "feeds": [
   {
    "feed": 1,
@@ -7,20 +7,20 @@
   },
   {
    "feed": 2,
-   "models": 4959,
+   "models": 4964,
    "markup": {
     "ledishoes": 303
    }
   },
   {
    "feed": 3,
-   "models": 565
+   "models": 579
   },
   {
    "feed": 4,
    "models": 3,
    "sheet": {
-    "bytes": 2981,
+    "bytes": 2955,
     "start": "Артикул,Назва,Ціна,Стара ціна,Розміри в наявності,Тип,Сезон,",
     "rows": 3,
     "skipped": [],
