@@ -1,20 +1,20 @@
 {
- "updated": "09.12.2026, 15:56",
+ "updated": "09.12.2026, 23:33",
  "feeds": [
   {
    "feed": 1,
-   "models": 1937
+   "models": 1938
   },
   {
    "feed": 2,
-   "models": 4965,
+   "models": 4966,
    "markup": {
     "ledishoes": 303
    }
   },
   {
    "feed": 3,
-   "error": "HTTP Error 503: Service Unavailable"
+   "models": 572
   },
   {
    "feed": 4,
