@@ -1,28 +1,28 @@
 {
- "updated": "09.12.2026, 13:55",
+ "updated": "09.12.2026, 15:56",
  "feeds": [
   {
    "feed": 1,
-   "models": 1938
+   "models": 1937
   },
   {
    "feed": 2,
-   "models": 4966,
+   "models": 4965,
    "markup": {
     "ledishoes": 303
    }
   },
   {
    "feed": 3,
-   "models": 575
+   "error": "HTTP Error 503: Service Unavailable"
   },
   {
    "feed": 4,
-   "models": 4,
+   "models": 6,
    "sheet": {
-    "bytes": 3755,
+    "bytes": 5134,
     "start": "Артикул,Назва,Ціна,Стара ціна,Розміри в наявності,Тип,Сезон,",
-    "rows": 4,
+    "rows": 6,
     "skipped": [],
     "head": [
      "Артикул",
