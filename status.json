@@ -1,26 +1,26 @@
 {
- "updated": "10.12.2026, 13:18",
+ "updated": "11.12.2026, 08:44",
  "feeds": [
   {
    "feed": 1,
-   "models": 1938
+   "models": 1937
   },
   {
    "feed": 2,
-   "models": 4966,
+   "models": 4965,
    "markup": {
     "ledishoes": 303
    }
   },
   {
    "feed": 3,
-   "models": 577
+   "models": 581
   },
   {
    "feed": 4,
    "models": 6,
    "sheet": {
-    "bytes": 5122,
+    "bytes": 5120,
     "start": "Артикул,Назва,Ціна,Стара ціна,Розміри в наявності,Тип,Сезон,",
     "rows": 6,
     "skipped": [],
