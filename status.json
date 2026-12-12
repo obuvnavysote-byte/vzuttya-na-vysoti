@@ -1,5 +1,5 @@
 {
- "updated": "12.12.2026, 17:36",
+ "updated": "12.12.2026, 21:55",
  "feeds": [
   {
    "feed": 1,
@@ -14,13 +14,13 @@
   },
   {
    "feed": 3,
-   "models": 582
+   "error": "no element found: line 17783, column 419"
   },
   {
    "feed": 4,
    "models": 6,
    "sheet": {
-    "bytes": 5120,
+    "bytes": 5108,
     "start": "Артикул,Назва,Ціна,Стара ціна,Розміри в наявності,Тип,Сезон,",
     "rows": 6,
     "skipped": [],
