@@ -1,5 +1,5 @@
 {
- "updated": "12.12.2026, 21:55",
+ "updated": "13.12.2026, 09:20",
  "feeds": [
   {
    "feed": 1,
@@ -7,14 +7,14 @@
   },
   {
    "feed": 2,
-   "models": 4965,
+   "models": 4951,
    "markup": {
     "ledishoes": 304
    }
   },
   {
    "feed": 3,
-   "error": "no element found: line 17783, column 419"
+   "models": 584
   },
   {
    "feed": 4,
