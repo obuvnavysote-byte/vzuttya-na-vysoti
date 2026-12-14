@@ -217,6 +217,10 @@ dialog.drawer{margin:0 0 0 auto;height:100%;max-height:100%;max-width:440px;bord
 .qty{display:flex;align-items:center;gap:6px;margin-top:8px}
 .qty button{width:36px;height:36px;border:1px solid var(--line);background:var(--surface);border-radius:6px}
 .rm{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;padding:4px 0}
+.form-h{font-size:17px;margin:6px 0 -6px}
+.field input.bad{border-color:#B3261E;box-shadow:0 0 0 3px rgba(179,38,30,.15)}
+.alt-order{border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:600px){ .drawer-foot{padding:12px 16px;gap:8px} .drawer-foot .total{font-size:18px} }
 .drawer-foot{border-top:1px solid var(--line);padding:20px 24px;display:flex;flex-direction:column;gap:12px;background:var(--ground)}
 .total{display:flex;justify-content:space-between;font-size:18px;font-weight:700}
 .field{display:flex;flex-direction:column;gap:4px}
@@ -551,7 +555,7 @@ const CONTACT = {
 };
 /* ========================================================= */
 
-const META = {"updated": "14.12.2026, 02:41", "src": "/data.json?v=09ec5582a4"};
+const META = {"updated": "14.12.2026, 13:04", "src": "/data.json?v=ed230ce477"};
 function startApp(DATA){
 const PIC = f => /^https?:/.test(f) ? f : "https://backend.mydrop.com.ua/vendor/products/uploads/" + f;
 const P = DATA.products.map((r,i)=>({
@@ -1173,6 +1177,7 @@ function renderCart(){
       <p style="font-weight:700;margin:0">${fmt(p.price*i.qty)}</p>
     </div>`;
   }).join("") + `
+    <h3 class="form-h" id="formH">Куди відправити замовлення</h3>
     <div class="field"><label for="cName">Імʼя та прізвище *</label><input id="cName" autocomplete="name" value="${esc(customer.name)}"></div>
     <div class="field"><label for="cPhone">Телефон *</label><input id="cPhone" type="tel" autocomplete="tel" placeholder="+380" value="${esc(customer.phone)}"></div>
     <div class="field"><label for="cCity">Місто та відділення Нової Пошти *</label><input id="cCity" placeholder="Київ, відділення 12" value="${esc(customer.city)}"></div>
@@ -1182,18 +1187,20 @@ function renderCart(){
       <label><input type="radio" name="pay" value="card" ${customer.pay==="card"?"checked":""}><span>Повна оплата онлайн<small>Картою, Apple Pay або Google Pay через monobank.</small></span></label>
       <label><input type="radio" name="pay" value="parts" ${customer.pay==="parts"?"checked":""}><span>Покупка частинами monobank<small>${PARTS} платежі по ${fmt(perPart(cartTotal()))}. Після оформлення підтвердіть покупку в застосунку monobank. Перед замовленням перевірте доступний ліміт: застосунок monobank → «Покупка частинами».</small></span></label>
       <details class="chast-more"><summary>Умови Покупки частинами</summary>${document.getElementById("chastLegal").innerHTML}</details>
-    </fieldset>`;
+    </fieldset>
+    <div class="breakdown" id="breakdown">${breakdown()}</div>
+    <div class="alt-order">
+      <p class="hint" style="text-align:center;margin:0 0 8px">Не хочете заповнювати? Замовте через месенджер — ми все оформимо самі</p>
+      <div class="send">
+        <button class="btn viber" data-send="viber" ${CONTACT.viber?"":"disabled"}>Замовити у Viber</button>
+        <button class="btn tg" data-send="tg" ${CONTACT.telegram?"":"disabled"}>Замовити в Telegram</button>
+      </div>
+      <button class="copy" data-send="copy">Скопіювати текст замовлення</button>
+    </div>`;
   $("#cartFoot").innerHTML = `
     <div class="total"><span>Разом</span><span>${fmt(cartTotal())}</span></div>
-    <div class="breakdown" id="breakdown">${breakdown()}</div>
     <p class="err" id="orderErr" aria-live="polite"></p>
-    <button class="btn" id="checkout">Оформити замовлення</button>
-    <p class="hint" style="text-align:center;margin:4px 0 0">або замовте через месенджер</p>
-    <div class="send">
-      <button class="btn viber" data-send="viber" ${CONTACT.viber?"":"disabled"}>Замовити у Viber</button>
-      <button class="btn tg" data-send="tg" ${CONTACT.telegram?"":"disabled"}>Замовити в Telegram</button>
-    </div>
-    <button class="copy" data-send="copy">Скопіювати текст замовлення</button>`;
+    <button class="btn" id="checkout">Оформити замовлення</button>`;
 }
 function breakdown(){
   const t = cartTotal();
@@ -1205,6 +1212,7 @@ cartDialog.addEventListener("change", e=>{
   if(e.target.name==="pay"){ customer.pay = e.target.value; $("#breakdown").innerHTML = breakdown(); }
 });
 cartDialog.addEventListener("input", e=>{
+  if(e.target.classList) e.target.classList.remove("bad");
   if(e.target.id==="cName") customer.name = e.target.value;
   if(e.target.id==="cPhone") customer.phone = e.target.value;
   if(e.target.id==="cCity") customer.city = e.target.value;
@@ -1287,15 +1295,24 @@ async function copyText(t){
   }
 }
 async function sendOrder(kind){
-  const t = orderText();
+  const t = withSrc(orderText());
   const copied = await copyText(t);
   if(kind==="copy"){ toast(copied ? "Текст замовлення скопійовано." : "Не вдалося скопіювати. Виділіть текст вручну."); return; }
   toast(copied ? "Текст замовлення скопійовано. Якщо він не зʼявився в чаті, вставте його." : "Відкриваємо чат. Опишіть замовлення в повідомленні.");
   openChat(kind, t, true);
 }
+/* позначка джерела, щоб у Viber/Telegram було видно, звідки прийшла клієнтка */
+function withSrc(t){
+  t = String(t||""); if(t.includes("(з сайту")) return t;
+  const src = String(window.VISIT_SRC||"");
+  return t.replace(/\s+$/,"") + "\n\n(з сайту" + (src && !/Пряме посилання/.test(src) ? " · " + src : "") + ")";
+}
 async function openChat(kind, t, already){
+  t = withSrc(t);
   if(!already){ const c = await copyText(t); toast(c ? "Текст скопійовано. Якщо він не зʼявився в чаті, вставте його." : "Відкриваємо чат."); }
   abOrdered = true;
+  t = withSrc(t);
+  ga("generate_lead", {method: kind, source: String(window.VISIT_SRC||"direct")});
   const enc = encodeURIComponent(t);
   if(kind==="viber"){
     location.href = "viber://chat?number=" + encodeURIComponent(CONTACT.viber.replace(/[^\d+]/g,"")) + "&draft=" + enc;
@@ -1312,11 +1329,12 @@ function toast(msg){ const el=$("#toast"); el.textContent=msg; el.classList.add(
 /* ---------- оформлення замовлення на сайті ---------- */
 const PAYMAP = {cod:"prepay", card:"full", parts:"parts"};
 /* Google Ads: покупка, сума кошика в гривнях */
-function trackPurchase(no){
+function trackPurchase(no, done){
   const value = cartTotal();
-  if(!value || typeof gtag !== "function") return;
+  if(!value || typeof gtag !== "function"){ if(done) done(); return; }
   ga("purchase", {transaction_id:String(no||""), value:value, items:cart.map(i=>gaItem(byId[i.id], i.size, i.qty))});
-  gtag("event", "conversion", {send_to:"AW-18555897426/uZtcCMvrg7IdENKMkpBF", value:value, currency:"UAH", transaction_id:String(no||"")});
+  gtag("event", "conversion", {send_to:"AW-18555897426/uZtcCMvrg7IdENKMkpBF", value:value, currency:"UAH",
+    transaction_id:String(no||""), transport_type:"beacon", event_callback: done || undefined});
 }
 function thanks(no, note){
   trackPurchase(no);
@@ -1330,8 +1348,13 @@ function thanks(no, note){
 async function checkout(btn){
   const err = $("#orderErr");
   err.textContent = "";
-  if(!customer.name.trim() || customer.phone.replace(/\D/g,"").length < 10 || !customer.city.trim()){
-    err.textContent = "Вкажіть імʼя, телефон і місто з відділенням Нової Пошти.";
+  const bad = [["cName", !customer.name.trim()], ["cPhone", customer.phone.replace(/\D/g,"").length < 10], ["cCity", !customer.city.trim()]];
+  bad.forEach(([id,b])=>{ const el=document.getElementById(id); if(el) el.classList.toggle("bad", b); });
+  const first = bad.find(([,b])=>b);
+  if(first){
+    err.textContent = "Заповніть, будь ласка, поля вище: імʼя, телефон і місто з відділенням.";
+    const el = document.getElementById(first[0]);
+    if(el){ el.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>el.focus({preventScroll:true}), 350); }
     return;
   }
   btn.disabled = true; btn.textContent = "Оформлюємо…";
@@ -1345,7 +1368,12 @@ async function checkout(btn){
     if(d.payUrl){
       try{ sessionStorage.setItem("vnv-pending", d.order); }catch(_){}
       btn.textContent = "Переходимо до оплати…";
-      location.href = d.payUrl;
+      /* Повідомляємо Google про замовлення ще ДО переходу в monobank: на телефоні клієнтка часто
+         оплачує в застосунку й на сайт не повертається. Повтор після повернення Google відкидає
+         за тим самим номером замовлення (transaction_id). */
+      let gone = false; const go = () => { if(!gone){ gone = true; location.href = d.payUrl; } };
+      trackPurchase(d.order, go);
+      setTimeout(go, 1200);
       return;
     }
     thanks(d.order, d.message || "Ми звʼяжемося з вами найближчим часом, щоб підтвердити замовлення.");
