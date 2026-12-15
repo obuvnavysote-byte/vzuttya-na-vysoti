@@ -1,20 +1,20 @@
 {
- "updated": "14.12.2026, 16:46",
+ "updated": "15.12.2026, 14:19",
  "feeds": [
   {
    "feed": 1,
-   "models": 1946
+   "models": 1909
   },
   {
    "feed": 2,
-   "models": 4957,
+   "models": 4907,
    "markup": {
     "ledishoes": 304
    }
   },
   {
    "feed": 3,
-   "error": "no element found: line 8183, column 449"
+   "models": 579
   },
   {
    "feed": 4,
