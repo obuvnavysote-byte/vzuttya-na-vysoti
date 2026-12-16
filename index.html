@@ -555,7 +555,7 @@ const CONTACT = {
 };
 /* ========================================================= */
 
-const META = {"updated": "16.12.2026, 15:39", "src": "/data.json?v=71369d92b1"};
+const META = {"updated": "16.12.2026, 15:48", "src": "/data.json?v=e46bde1894"};
 function startApp(DATA){
 const PIC = f => /^https?:/.test(f) ? f : "https://backend.mydrop.com.ua/vendor/products/uploads/" + f;
 const P = DATA.products.map((r,i)=>({
@@ -624,10 +624,14 @@ const REVIEWS = [
 const STAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
 // найновіші відгуки — першими
 REVIEWS.sort((a,b)=>{ const k=d=>d.split(".").reverse().join(""); return k(b.date).localeCompare(k(a.date)); });
-const IG_REVIEWS = 16;  // скриншоти ig-1.jpg … ig-16.jpg у корені сайту; нові (з більшим номером) показуються першими
+/* скриншоти відгуків у корені сайту; нові — першими */
+const IG_FILES = [
+  "photo_2026-12-16_14-29-42.jpg","photo_2026-12-16_14-29-35.jpg","photo_2026-12-16_14-29-30.jpg","photo_2026-12-16_14-29-24.jpg",
+  "photo_2026-12-16_14-29-20.jpg","photo_2026-12-16_14-29-15.jpg","photo_2026-12-16_14-29-10.jpg","photo_2026-12-16_14-29-05.jpg",
+  "ig-8.jpg","ig-7.jpg","ig-6.jpg","ig-5.jpg","ig-4.jpg","ig-3.jpg","ig-2.jpg","ig-1.jpg"];
 const RV_FIRST = 9;
 function renderReviews(){
-  $("#igStrip").innerHTML = Array.from({length:IG_REVIEWS},(_,i)=>IG_REVIEWS-i).map(n=>`<a href="/ig-${n}.jpg" target="_blank" rel="noopener"><img src="/ig-${n}.jpg" alt="Відгук покупниці в Instagram" loading="lazy" width="540" height="820" onerror="this.parentNode.remove()"></a>`).join("");
+  $("#igStrip").innerHTML = IG_FILES.map(f=>`<a href="/${f}" target="_blank" rel="noopener"><img src="/${f}" alt="Відгук покупниці в Instagram" loading="lazy" width="540" height="820" onerror="this.parentNode.remove()"></a>`).join("");
   const more = $("#rvMore");
   more.hidden = REVIEWS.length <= RV_FIRST;
   more.onclick = ()=>{ document.querySelectorAll("#rvGrid .rv[hidden]").forEach(x=>x.hidden=false); more.hidden = true; };
