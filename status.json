@@ -1,5 +1,5 @@
 {
- "updated": "18.12.2026, 15:27",
+ "updated": "18.12.2026, 18:54",
  "feeds": [
   {
    "feed": 1,
@@ -7,7 +7,7 @@
   },
   {
    "feed": 2,
-   "models": 4893,
+   "models": 4891,
    "markup": {
     "ledishoes": 305
    }
