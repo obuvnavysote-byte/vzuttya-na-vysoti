@@ -1149,7 +1149,9 @@ function addToCart(id,size){
 function updateCount(){ $("#cartCount").textContent = cart.reduce((a,i)=>a+i.qty,0); }
 const cartTotal = () => cart.reduce((a,i)=>a+byId[i.id].price*i.qty,0);
 const cartDialog = $("#cartDialog");
-const customer = {name:"",phone:"",city:"",pay:"cod"};
+const customer = {name:"",phone:"",city:"",branch:"",pay:"cod"};
+/* «Київ, відділення 12» — так замовлення приходить у Телеграм */
+const delivery = () => [customer.city.trim(), customer.branch.trim() && (/^\d/.test(customer.branch.trim()) ? "відділення/поштомат № " : "") + customer.branch.trim()].filter(Boolean).join(", ");
 const PREPAY = 200;
 const PARTS = 3;   // кількість платежів у Покупці частинами monobank
 const perPart = n => Math.ceil(n / PARTS);
@@ -1184,10 +1186,11 @@ function renderCart(){
     <h3 class="form-h" id="formH">Куди відправити замовлення</h3>
     <div class="field"><label for="cName">Імʼя та прізвище *</label><input id="cName" autocomplete="name" value="${esc(customer.name)}"></div>
     <div class="field"><label for="cPhone">Телефон *</label><input id="cPhone" type="tel" autocomplete="tel" placeholder="+380" value="${esc(customer.phone)}"></div>
-    <div class="field"><label for="cCity">Місто та відділення Нової Пошти *</label><input id="cCity" placeholder="Київ, відділення 12" value="${esc(customer.city)}"></div>
+    <div class="field"><label for="cCity">Місто або село *</label><input id="cCity" placeholder="Наприклад: Київ" autocomplete="address-level2" value="${esc(customer.city)}"></div>
+    <div class="field"><label for="cBranch">Відділення або поштомат Нової Пошти № *</label><input id="cBranch" placeholder="Наприклад: 12" inputmode="text" value="${esc(customer.branch)}"></div>
     <p class="hint">Поля з * потрібні, щоб ми могли відправити замовлення. Якщо залишились питання і ви не завершите оформлення, ми напишемо вам, щоб допомогти.</p>
     <fieldset class="payfield"><legend>Оплата</legend>
-      <label><input type="radio" name="pay" value="cod" ${customer.pay==="cod"?"checked":""}><span>Післяплата<small>Передоплата ${PREPAY} ₴ онлайн зараз, а решту — ${fmt(Math.max(cartTotal()-PREPAY,0))} — сплачуєте при отриманні у відділенні Нової Пошти, після огляду й приміряння. При відмові на пошті передоплата не повертається.</small></span></label>
+      <label><input type="radio" name="pay" value="cod" ${customer.pay==="cod"?"checked":""}><span>Післяплата · передоплата ${PREPAY} ₴<small>Передоплата ${PREPAY} ₴ онлайн зараз, а решту — ${fmt(Math.max(cartTotal()-PREPAY,0))} — сплачуєте при отриманні у відділенні Нової Пошти, після огляду й приміряння. При відмові на пошті передоплата не повертається.</small></span></label>
       <label><input type="radio" name="pay" value="card" ${customer.pay==="card"?"checked":""}><span>Повна оплата онлайн<small>Картою, Apple Pay або Google Pay через monobank.</small></span></label>
       <label><input type="radio" name="pay" value="parts" ${customer.pay==="parts"?"checked":""}><span>Покупка частинами monobank<small>${PARTS} платежі по ${fmt(perPart(cartTotal()))}. Після оформлення підтвердіть покупку в застосунку monobank. Перед замовленням перевірте доступний ліміт: застосунок monobank → «Покупка частинами».</small></span></label>
       <details class="chast-more"><summary>Умови Покупки частинами</summary>${document.getElementById("chastLegal").innerHTML}</details>
@@ -1220,6 +1223,7 @@ cartDialog.addEventListener("input", e=>{
   if(e.target.id==="cName") customer.name = e.target.value;
   if(e.target.id==="cPhone") customer.phone = e.target.value;
   if(e.target.id==="cCity") customer.city = e.target.value;
+  if(e.target.id==="cBranch") customer.branch = e.target.value;
   scheduleAbandon();
 });
 document.addEventListener("submit", async e=>{
@@ -1255,7 +1259,7 @@ function sendAbandon(){
   try{ last = localStorage.getItem("vnv-ab"); }catch(_){}
   if(last === k) return;
   try{ localStorage.setItem("vnv-ab", k); }catch(_){}
-  const body = JSON.stringify({name:customer.name, phone:customer.phone, city:customer.city, src:window.VISIT_SRC||"",
+  const body = JSON.stringify({name:customer.name, phone:customer.phone, city:delivery(), src:window.VISIT_SRC||"",
     items:cart.map(i=>({id:i.id,size:i.size,qty:i.qty}))});
   try{
     if(navigator.sendBeacon && navigator.sendBeacon("/api/order?abandon=1", new Blob([body],{type:"text/plain"}))) return;
@@ -1285,7 +1289,7 @@ function orderText(){
     ? `післяплата (передоплата ${fmt(Math.min(PREPAY,total))}, при отриманні ${fmt(Math.max(total-PREPAY,0))})`
     : customer.pay==="parts" ? `Покупка частинами monobank, ${PARTS} платежі по ${fmt(perPart(total))} (разом ${fmt(total)})` : `повна оплата онлайн за посиланням monobank (${fmt(total)})`;
   let t = "Добрий день! Хочу замовити:\n" + lines.join("\n") + "\n\nРазом: " + fmt(total) + "\nОплата: " + pay;
-  const c = [customer.name && "Імʼя: " + customer.name, customer.phone && "Телефон: " + customer.phone, customer.city && "Доставка: " + customer.city].filter(Boolean);
+  const c = [customer.name && "Імʼя: " + customer.name, customer.phone && "Телефон: " + customer.phone, delivery() && "Доставка: " + delivery()].filter(Boolean);
   if(c.length) t += "\n\n" + c.join("\n");
   return t;
 }
@@ -1352,11 +1356,11 @@ function thanks(no, note){
 async function checkout(btn){
   const err = $("#orderErr");
   err.textContent = "";
-  const bad = [["cName", !customer.name.trim()], ["cPhone", customer.phone.replace(/\D/g,"").length < 10], ["cCity", !customer.city.trim()]];
+  const bad = [["cName", !customer.name.trim()], ["cPhone", customer.phone.replace(/\D/g,"").length < 10], ["cCity", customer.city.trim().length < 2], ["cBranch", !/\d/.test(customer.branch)]];
   bad.forEach(([id,b])=>{ const el=document.getElementById(id); if(el) el.classList.toggle("bad", b); });
   const first = bad.find(([,b])=>b);
   if(first){
-    err.textContent = "Заповніть, будь ласка, поля вище: імʼя, телефон і місто з відділенням.";
+    err.textContent = "Заповніть, будь ласка, поля вище: імʼя, телефон, місто й номер відділення Нової Пошти.";
     const el = document.getElementById(first[0]);
     if(el){ el.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>el.focus({preventScroll:true}), 350); }
     return;
@@ -1366,7 +1370,7 @@ async function checkout(btn){
   ga("begin_checkout", {value:cartTotal(), items:cart.map(i=>gaItem(byId[i.id], i.size, i.qty))});
   try{
     const r = await fetch("/api/order", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({items:cart.map(i=>({id:i.id,size:i.size,qty:i.qty})), name:customer.name, phone:customer.phone, city:customer.city, pay:PAYMAP[customer.pay]||"prepay", src:window.VISIT_SRC||""})});
+      body: JSON.stringify({items:cart.map(i=>({id:i.id,size:i.size,qty:i.qty})), name:customer.name, phone:customer.phone, city:delivery(), pay:PAYMAP[customer.pay]||"prepay", src:window.VISIT_SRC||""})});
     let d = {}; try{ d = await r.json(); }catch(_){}
     if(!r.ok || !d.ok) throw new Error(d.error || "");
     if(d.payUrl){
