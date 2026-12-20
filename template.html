@@ -217,6 +217,7 @@ dialog.drawer{margin:0 0 0 auto;height:100%;max-height:100%;max-width:440px;bord
 .qty{display:flex;align-items:center;gap:6px;margin-top:8px}
 .qty button{width:36px;height:36px;border:1px solid var(--line);background:var(--surface);border-radius:6px}
 .rm{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;padding:4px 0}
+.pay-note{margin:0;font-size:13px;color:var(--muted);text-align:center}
 .form-h{font-size:17px;margin:6px 0 -6px}
 .field input.bad{border-color:#B3261E;box-shadow:0 0 0 3px rgba(179,38,30,.15)}
 .alt-order{border-top:1px solid var(--line);padding-top:16px}
@@ -1149,6 +1150,14 @@ function addToCart(id,size){
 function updateCount(){ $("#cartCount").textContent = cart.reduce((a,i)=>a+i.qty,0); }
 const cartTotal = () => cart.reduce((a,i)=>a+byId[i.id].price*i.qty,0);
 const cartDialog = $("#cartDialog");
+/* текст кнопки й нагадування залежать від способу оплати — щоб людина знала, що далі буде оплата */
+function payCta(){
+  if(customer.pay==="card")  return {btn:`Перейти до оплати ${fmt(cartTotal())}`, note:"Замовлення приймається після оплати онлайн."};
+  if(customer.pay==="parts") return {btn:"Оформити Покупку частинами", note:"Після оформлення підтвердіть покупку в застосунку monobank."};
+  return {btn:`Оформити й сплатити ${PREPAY} ₴`, note:`Замовлення приймається після передоплати ${PREPAY} ₴, решту — при отриманні.`};
+}
+function updateCta(){ const c=payCta(), b=document.getElementById("checkout"), n=document.getElementById("payNote");
+  if(b && !b.disabled) b.textContent=c.btn; if(n) n.textContent=c.note; }
 const customer = {name:"",phone:"",city:"",branch:"",pay:"cod"};
 /* «Київ, відділення 12» — так замовлення приходить у Телеграм */
 const delivery = () => [customer.city.trim(), customer.branch.trim() && (/^\d/.test(customer.branch.trim()) ? "відділення/поштомат № " : "") + customer.branch.trim()].filter(Boolean).join(", ");
@@ -1207,7 +1216,8 @@ function renderCart(){
   $("#cartFoot").innerHTML = `
     <div class="total"><span>Разом</span><span>${fmt(cartTotal())}</span></div>
     <p class="err" id="orderErr" aria-live="polite"></p>
-    <button class="btn" id="checkout">Оформити замовлення</button>`;
+    <p class="pay-note" id="payNote">${payCta().note}</p>
+    <button class="btn" id="checkout">${payCta().btn}</button>`;
 }
 function breakdown(){
   const t = cartTotal();
@@ -1216,7 +1226,7 @@ function breakdown(){
     : (customer.pay==="parts" ? `<div><span>${PARTS} платежі, Покупка частинами monobank</span><span>по ${fmt(perPart(t))}</span></div>` : `<div><span>Оплата онлайн</span><span>${fmt(t)}</span></div>`);
 }
 cartDialog.addEventListener("change", e=>{
-  if(e.target.name==="pay"){ customer.pay = e.target.value; $("#breakdown").innerHTML = breakdown(); }
+  if(e.target.name==="pay"){ customer.pay = e.target.value; $("#breakdown").innerHTML = breakdown(); updateCta(); }
 });
 cartDialog.addEventListener("input", e=>{
   if(e.target.classList) e.target.classList.remove("bad");
@@ -1386,7 +1396,7 @@ async function checkout(btn){
     }
     thanks(d.order, d.message || "Ми звʼяжемося з вами найближчим часом, щоб підтвердити замовлення.");
   }catch(e){
-    btn.disabled = false; btn.textContent = "Оформити замовлення";
+    btn.disabled = false; btn.textContent = payCta().btn;
     abOrdered = false; scheduleAbandon();
     err.textContent = e.message || "Не вдалося оформити замовлення. Спробуйте ще раз або напишіть нам у Viber чи Telegram.";
   }
