@@ -1,5 +1,5 @@
 {
- "updated": "21.12.2026, 17:53",
+ "updated": "21.12.2026, 23:36",
  "feeds": [
   {
    "feed": 1,
@@ -7,23 +7,25 @@
   },
   {
    "feed": 2,
-   "models": 4888,
+   "models": 4889,
    "markup": {
-    "ledishoes": 307
+    "ledishoes": 308
    }
   },
   {
    "feed": 3,
-   "models": 586
+   "models": 592
   },
   {
    "feed": 4,
-   "models": 6,
+   "models": 4,
    "sheet": {
-    "bytes": 5121,
+    "bytes": 4233,
     "start": "Артикул,Назва,Ціна,Стара ціна,Розміри в наявності,Тип,Сезон,",
-    "rows": 6,
-    "skipped": [],
+    "rows": 5,
+    "skipped": [
+     "VN-003: немає розмірів"
+    ],
     "head": [
      "Артикул",
      "Назва",
